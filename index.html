@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BudgetTech Pro</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-container">
+    <div class="auth-logo">BudgetTech<span>Pro</span></div>
+    <p class="auth-sub">Gestion intelligente de budget</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-auth="login">Connexion</button>
+      <button class="auth-tab" data-auth="register">Inscription</button>
+    </div>
+    <form id="login-form" class="auth-form active">
+      <input type="email" id="login-email" placeholder="Email" required>
+      <input type="password" id="login-password" placeholder="Mot de passe" required>
+      <button type="submit">Se connecter</button>
+      <p class="auth-error" id="login-error"></p>
+      <div id="user-list" class="user-list"></div>
+    </form>
+    <form id="register-form" class="auth-form">
+      <input type="text" id="reg-name" placeholder="Nom complet" required>
+      <input type="email" id="reg-email" placeholder="Email" required>
+      <input type="password" id="reg-password" placeholder="Mot de passe (6+ caractères)" minlength="6" required>
+      <select id="reg-type">
+        <option value="personal">Personnel</option>
+        <option value="professional">Professionnel</option>
+        <option value="family">Familial</option>
+      </select>
+      <button type="submit">Créer un compte</button>
+      <p class="auth-error" id="register-error"></p>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">BudgetTech<span>Pro</span></div>
+      <button class="theme-toggle" id="theme-toggle">&#9790; Thème clair</button>
+    </div>
+    <div class="user-card">
+      <div class="user-avatar" id="user-avatar">U</div>
+      <div class="user-meta">
+        <strong id="user-name">Utilisateur</strong>
+        <small id="user-type-label">Personnel</small>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-tab="dashboard">&#9783; Tableau de bord</button>
+      <button class="nav-btn" data-tab="transactions">&#9881; Transactions</button>
+      <button class="nav-btn" data-tab="professional" id="nav-professional">&#9881; Professionnel</button>
+      <button class="nav-btn" data-tab="family" id="nav-family">&#9881; Familial</button>
+      <button class="nav-btn" data-tab="settings">&#9881; Paramètres</button>
+    </nav>
+    <div class="sidebar-footer">
+      <button id="logout-btn" class="nav-btn">&#8617; Déconnexion</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="tab-content active">
+      <h1 class="page-title">Tableau de bord</h1>
+      <div class="summary-cards">
+        <div class="card card-income"><h3>Revenus</h3><p class="amount" id="total-income">0 Ar</p></div>
+        <div class="card card-expense"><h3>Dépenses</h3><p class="amount" id="total-expense">0 Ar</p></div>
+        <div class="card card-balance"><h3>Solde</h3><p class="amount" id="balance">0 Ar</p></div>
+        <div class="card card-mvola"><h3>Mvola</h3><p class="amount" id="mvola-balance">0 Ar</p></div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="glass-card">
+          <h3>&#9733; Évolution mensuelle</h3>
+          <canvas id="dashboard-chart"></canvas>
+        </div>
+        <div class="glass-card">
+          <h3>&#9733; Dernières transactions</h3>
+          <div id="recent-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="transactions" class="tab-content">
+      <h1 class="page-title">Transactions</h1>
+      <div class="glass-card">
+        <h3>&#43; Nouvelle transaction</h3>
+        <form id="transaction-form" class="transaction-form">
+          <div class="form-row">
+            <select id="type" required><option value="">Type</option><option value="income">Revenu</option><option value="expense">Dépense</option></select>
+            <input type="text" id="category" placeholder="Catégorie" required>
+            <select id="scope">
+              <option value="personal">Personnel</option>
+              <option value="professional">Professionnel</option>
+              <option value="family">Familial</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <input type="number" id="amount" placeholder="Montant (Ar)" min="0" step="1" required>
+            <input type="date" id="date" required>
+            <input type="text" id="description" placeholder="Description">
+          </div>
+          <div class="form-row" id="family-member-row" style="display:none">
+            <select id="family-member"><option value="">Membre familial</option></select>
+          </div>
+          <button type="submit">Ajouter</button>
+        </form>
+      </div>
+      <div class="glass-card">
+        <div class="filter-bar">
+          <h3>Liste des transactions</h3>
+          <div class="filter-controls">
+            <label>Mois : <input type="month" id="filter-month"></label>
+            <label>Portée : <select id="filter-scope"><option value="">Tous</option><option value="personal">Personnel</option><option value="professional">Professionnel</option><option value="family">Familial</option></select></label>
+            <button id="reset-filter" class="btn-secondary">Réinitialiser</button>
+          </div>
+        </div>
+        <div id="transactions-list"></div>
+      </div>
+    </section>
+
+    <!-- PROFESSIONAL -->
+    <section id="professional" class="tab-content">
+      <h1 class="page-title">Espace Professionnel</h1>
+      <div class="summary-cards">
+        <div class="card card-income"><h3>Chiffre d'affaires</h3><p class="amount" id="pro-income">0 Ar</p></div>
+        <div class="card card-expense"><h3>Dépenses pro</h3><p class="amount" id="pro-expense">0 Ar</p></div>
+        <div class="card card-balance"><h3>Résultat net</h3><p class="amount" id="pro-net">0 Ar</p></div>
+        <div class="card card-balance"><h3>Taxes estimées</h3><p class="amount" id="pro-tax">0 Ar</p></div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="glass-card">
+          <h3>&#9733; Dépenses par catégorie pro</h3>
+          <div id="pro-categories"></div>
+        </div>
+        <div class="glass-card">
+          <h3>&#9733; Outils</h3>
+          <div class="pro-tools">
+            <button id="export-csv" class="btn-primary">&#8615; Exporter CSV</button>
+            <button id="print-report" class="btn-primary">&#128424; Imprimer rapport</button>
+            <button id="add-sample-data" class="btn-secondary">&#43; Données d'exemple</button>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3>&#9733; Factures</h3>
+        <div class="form-row" style="margin-bottom:12px">
+          <input type="text" id="invoice-client" placeholder="Client / Fournisseur">
+          <input type="number" id="invoice-amount" placeholder="Montant (Ar)" min="0">
+          <select id="invoice-type"><option value="received">Reçue</option><option value="issued">Émise</option></select>
+          <select id="invoice-status"><option value="pending">En attente</option><option value="paid">Payée</option></select>
+          <button id="add-invoice" class="btn-primary">Ajouter</button>
+        </div>
+        <div id="invoice-list"></div>
+      </div>
+    </section>
+
+    <!-- FAMILY -->
+    <section id="family" class="tab-content">
+      <h1 class="page-title">Espace Familial</h1>
+      <div class="summary-cards">
+        <div class="card card-income"><h3>Budget mensuel</h3><p class="amount" id="fam-budget">0 Ar</p></div>
+        <div class="card card-expense"><h3>Dépenses fam.</h3><p class="amount" id="fam-expense">0 Ar</p></div>
+        <div class="card card-balance"><h3>Restant</h3><p class="amount" id="fam-remaining">0 Ar</p></div>
+        <div class="card card-balance"><h3>Membres</h3><p class="amount" id="fam-member-count">0</p></div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="glass-card">
+          <h3>&#9733; Membres de la famille</h3>
+          <div class="form-row" style="margin-bottom:12px">
+            <input type="text" id="fam-member-name" placeholder="Nom du membre">
+            <button id="add-family-member" class="btn-primary">Ajouter</button>
+          </div>
+          <div id="family-members-list"></div>
+        </div>
+
+      </div>
+      <div class="glass-card">
+        <h3>&#9733; Dépenses familiales du mois</h3>
+        <div id="fam-monthly-expenses"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="tab-content">
+      <h1 class="page-title">Paramètres</h1>
+      <div class="glass-card">
+        <h3>&#9733; Mon profil</h3>
+        <div class="form-row">
+          <input type="text" id="settings-name" placeholder="Nom complet">
+          <input type="email" id="settings-email" placeholder="Email">
+        </div>
+        <div class="form-row">
+          <select id="settings-type">
+            <option value="personal">Personnel</option>
+            <option value="professional">Professionnel</option>
+            <option value="family">Familial</option>
+          </select>
+          <input type="text" id="settings-business" placeholder="Nom de l'entreprise (pro)">
+          <input type="text" id="settings-taxid" placeholder="NIF / STAT (pro)">
+        </div>
+        <button id="save-settings" class="btn-primary">Enregistrer</button>
+      </div>
+      <div class="glass-card">
+        <h3>&#9733; Budget familial mensuel</h3>
+        <div class="form-row">
+          <input type="number" id="settings-fam-budget" placeholder="Budget mensuel (Ar)" min="0">
+          <button id="save-fam-budget" class="btn-primary">Définir</button>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3>&#9733; Compte Mvola</h3>
+        <div class="form-row">
+          <input type="text" id="settings-mvola-phone" placeholder="Numéro Mvola (ex: 0341234567)">
+          <input type="number" id="settings-mvola-balance" placeholder="Solde actuel (Ar)" min="0">
+          <button id="save-mvola" class="btn-primary">Enregistrer</button>
+        </div>
+        <div class="form-row" style="margin-top:10px">
+          <input type="number" id="mvola-deposit-amount" placeholder="Montant à déposer (Ar)" min="0">
+          <input type="text" id="mvola-deposit-desc" placeholder="Description (ex: Virement salaire)">
+          <button id="mvola-deposit-btn" class="btn-primary">&#43; Déposer</button>
+        </div>
+        <div class="form-row" style="margin-top:10px">
+          <input type="number" id="mvola-withdraw-amount" placeholder="Montant à retirer (Ar)" min="0">
+          <input type="text" id="mvola-withdraw-desc" placeholder="Description (ex: Retrait)">
+          <button id="mvola-withdraw-btn" class="btn-danger">&minus; Dépense Mvola</button>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3>&#9733; Zone de danger</h3>
+        <button id="clear-data" class="btn-danger">Supprimer toutes mes données</button>
+        <button id="delete-account" class="btn-danger" style="margin-top:10px">Supprimer mon compte</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
